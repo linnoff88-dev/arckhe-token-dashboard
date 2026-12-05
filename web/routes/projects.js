@@ -1,23 +1,18 @@
-import { api, fmt } from '/web/app.js';
-
-export default async function (root) {
-  const rows = await api('/api/projects');
-  root.innerHTML = `
+import{api as o,fmt as s}from"/web/app.js";export default async function(a){const e=await o("/api/projects");a.innerHTML=`
     <div class="card">
       <h2>Projetos</h2>
-      <p class="muted" style="margin:-8px 0 14px">Ordenado pelo gasto em tokens faturáveis. Cache lido é cobrado mais barato, entêo colunas altas de cache sêo boas.</p>
+      <p class="muted" style="margin:-8px 0 14px">Ordenado pelo gasto em tokens fatur\xE1veis. Cache lido \xE9 cobrado mais barato, ent\xEAo colunas altas de cache s\xEAo boas.</p>
       <table>
-        <thead><tr><th>projeto</th><th class="num">sessões</th><th class="num">turnos</th><th class="num">tokens faturáveis</th><th class="num">cache lido</th></tr></thead>
+        <thead><tr><th>projeto</th><th class="num">sess\xF5es</th><th class="num">turnos</th><th class="num">tokens fatur\xE1veis</th><th class="num">cache lido</th></tr></thead>
         <tbody>
-          ${rows.map(r => `
+          ${e.map(t=>`
             <tr>
-              <td title="${fmt.htmlSafe(r.project_slug)}">${fmt.htmlSafe(r.project_name || r.project_slug)}</td>
-              <td class="num">${fmt.int(r.sessions)}</td>
-              <td class="num">${fmt.int(r.turns)}</td>
-              <td class="num">${fmt.int(r.billable_tokens)}</td>
-              <td class="num">${fmt.int(r.cache_read_tokens)}</td>
-            </tr>`).join('')}
+              <td title="${s.htmlSafe(t.project_slug)}">${s.htmlSafe(t.project_name||t.project_slug)}</td>
+              <td class="num">${s.int(t.sessions)}</td>
+              <td class="num">${s.int(t.turns)}</td>
+              <td class="num">${s.int(t.billable_tokens)}</td>
+              <td class="num">${s.int(t.cache_read_tokens)}</td>
+            </tr>`).join("")}
         </tbody>
       </table>
-    </div>`;
-}
+    </div>`}

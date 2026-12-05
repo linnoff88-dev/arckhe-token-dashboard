@@ -1,140 +1,20 @@
-// app.js — router, state, fetch helpers
-
-export const $  = (sel, root=document) => root.querySelector(sel);
-export const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
-
-const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
-export const fmt = {
-  int:   n => (n ?? 0).toLocaleString(),
-  compact: n => COMPACT.format(n ?? 0),
-  usd:   n => n == null ? '—' : '$' + Number(n).toFixed(2),
-  usd4:  n => n == null ? '—' : '$' + Number(n).toFixed(4),
-  pct:   n => n == null ? '—' : (n * 100).toFixed(0) + '%',
-  short: (s, n=80) => s == null ? '' : (s.length > n ? s.slice(0, n - 1) + '…' : s),
-  htmlSafe: s => (s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
-  modelClass: m => {
-    const s = (m || '').toLowerCase();
-    if (s.includes('opus'))   return 'opus';
-    if (s.includes('sonnet')) return 'sonnet';
-    if (s.includes('haiku'))  return 'haiku';
-    return '';
-  },
-  modelShort: m => (m || '').replace('claude-', ''),
-  ts: t => (t || '').slice(0, 16).replace('T', ' '),
-};
-
-export async function api(path, opts) {
-  const r = await fetch(path, opts);
-  if (!r.ok) throw new Error(`${path} → ${r.status}`);
-  return r.json();
-}
-
-export const state = { plan: 'api', pricing: null };
-
-const ROUTES = {
-  '/overview': { label: 'visêo geral', load: () => import('/web/routes/overview.js') },
-  '/prompts':  { label: 'prompts',     load: () => import('/web/routes/prompts.js') },
-  '/sessions': { label: 'sessões',     load: () => import('/web/routes/sessions.js') },
-  '/projects': { label: 'projetos',    load: () => import('/web/routes/projects.js') },
-  '/skills':   { label: 'skills',      load: () => import('/web/routes/skills.js') },
-  '/tips':     { label: 'dicas',       load: () => import('/web/routes/tips.js') },
-  '/settings': { label: 'configurações', load: () => import('/web/routes/settings.js') },
-  '/help':     { label: 'ajuda',         load: () => import('/web/routes/help.js') },
-};
-
-function buildTopbar() {
-  const wrap = document.createElement('header');
-  wrap.className = 'topbar';
-  wrap.innerHTML = `
+export const $=(e,t=document)=>t.querySelector(e),$$=(e,t=document)=>Array.from(t.querySelectorAll(e));const r=new Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:1});export const fmt={int:e=>(e!=null?e:0).toLocaleString(),compact:e=>r.format(e!=null?e:0),usd:e=>e==null?"\u2014":"$"+Number(e).toFixed(2),usd4:e=>e==null?"\u2014":"$"+Number(e).toFixed(4),pct:e=>e==null?"\u2014":(e*100).toFixed(0)+"%",short:(e,t=80)=>e==null?"":e.length>t?e.slice(0,t-1)+"\u2026":e,htmlSafe:e=>(e!=null?e:"").replace(/[&<>"']/g,t=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[t]),modelClass:e=>{const t=(e||"").toLowerCase();return t.includes("opus")?"opus":t.includes("sonnet")?"sonnet":t.includes("haiku")?"haiku":""},modelShort:e=>(e||"").replace("claude-",""),ts:e=>(e||"").slice(0,16).replace("T"," ")};export async function api(e,t){const a=await fetch(e,t);if(!a.ok)throw new Error(`${e} \u2192 ${a.status}`);return a.json()}export const state={plan:"api",pricing:null};const s={"/overview":{label:"vis\xEAo geral",load:()=>import("/web/routes/overview.js")},"/prompts":{label:"prompts",load:()=>import("/web/routes/prompts.js")},"/sessions":{label:"sess\xF5es",load:()=>import("/web/routes/sessions.js")},"/projects":{label:"projetos",load:()=>import("/web/routes/projects.js")},"/skills":{label:"skills",load:()=>import("/web/routes/skills.js")},"/tips":{label:"dicas",load:()=>import("/web/routes/tips.js")},"/settings":{label:"configura\xE7\xF5es",load:()=>import("/web/routes/settings.js")},"/help":{label:"ajuda",load:()=>import("/web/routes/help.js")}};function c(){const e=document.createElement("header");e.className="topbar",e.innerHTML=`
     <div class="brand">Token Dashboard</div>
     <nav>
-      ${Object.entries(ROUTES).map(([p, r]) => `<a href="#${p}" data-route="${p}">${r.label}</a>`).join('')}
+      ${Object.entries(s).map(([t,a])=>`<a href="#${t}" data-route="${t}">${a.label}</a>`).join("")}
     </nav>
     <div class="spacer"></div>
     <span class="pill" id="plan-pill">api</span>
-    <span class="pill muted" title="Cmd/Ctrl+B borra textos sensíveis">⌘B borrar</span>
-  `;
-  document.body.prepend(wrap);
-}
-
-function setActiveTab(routeKey) {
-  $$('header.topbar nav a').forEach(a => a.classList.toggle('active', a.dataset.route === routeKey));
-}
-
-async function render() {
-  const hash = location.hash.replace(/^#/, '') || '/overview';
-  const path = hash.split('?')[0];
-  let key = path;
-  if (path.startsWith('/sessions/')) key = '/sessions';
-  setActiveTab(key);
-  const route = ROUTES[key] || ROUTES['/overview'];
-  const mod = await route.load();
-  $('#app').innerHTML = '';
-  try {
-    await mod.default($('#app'));
-  } catch (e) {
-    $('#app').innerHTML = `<div class="card"><h2>Erro</h2><pre>${fmt.htmlSafe(String(e.stack || e))}</pre></div>`;
-  }
-}
-
-async function firstRun() {
-  if (localStorage.getItem('td.plan-set')) return;
-  const plans = Object.entries(state.pricing.plans);
-  const overlay = document.createElement('div');
-  overlay.className = 'modal-overlay';
-  overlay.innerHTML = `
+    <span class="pill muted" title="Cmd/Ctrl+B borra textos sens\xEDveis">\u2318B borrar</span>
+  `,document.body.prepend(e)}function p(e){$$("header.topbar nav a").forEach(t=>t.classList.toggle("active",t.dataset.route===e))}async function n(){const t=(location.hash.replace(/^#/,"")||"/overview").split("?")[0];let a=t;t.startsWith("/sessions/")&&(a="/sessions"),p(a);const l=await(s[a]||s["/overview"]).load();$("#app").innerHTML="";try{await l.default($("#app"))}catch(i){$("#app").innerHTML=`<div class="card"><h2>Erro</h2><pre>${fmt.htmlSafe(String(i.stack||i))}</pre></div>`}}async function d(){if(localStorage.getItem("td.plan-set"))return;const e=Object.entries(state.pricing.plans),t=document.createElement("div");t.className="modal-overlay",t.innerHTML=`
     <div class="modal">
-      <h2>Bem-vindo — escolha seu plano</h2>
-      <p>Isso define como os custos sêo exibidos. Você muda depois em Configurações.</p>
+      <h2>Bem-vindo \u2014 escolha seu plano</h2>
+      <p>Isso define como os custos s\xEAo exibidos. Voc\xEA muda depois em Configura\xE7\xF5es.</p>
       <select id="firstplan" style="width:100%">
-        ${plans.map(([k,v]) => `<option value="${k}">${v.label}${v.monthly ? ` — $${v.monthly}/mês` : ''}</option>`).join('')}
+        ${e.map(([a,o])=>`<option value="${a}">${o.label}${o.monthly?` \u2014 $${o.monthly}/m\xEAs`:""}</option>`).join("")}
       </select>
       <div class="actions">
         <div class="spacer"></div>
         <button class="primary" id="firstsave">Continuar</button>
       </div>
-    </div>`;
-  document.body.appendChild(overlay);
-  await new Promise(res => $('#firstsave', overlay).addEventListener('click', async () => {
-    const plan = $('#firstplan', overlay).value;
-    await fetch('/api/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan }) });
-    localStorage.setItem('td.plan-set', '1');
-    overlay.remove();
-    res();
-  }));
-  state.plan = (await api('/api/plan')).plan;
-}
-
-async function boot() {
-  buildTopbar();
-  const planResp = await api('/api/plan');
-  state.plan = planResp.plan;
-  state.pricing = planResp.pricing;
-  $('#plan-pill').textContent = state.plan;
-
-  await firstRun();
-
-  window.addEventListener('hashchange', render);
-  await render();
-
-  // Privacy blur (Cmd+B / Ctrl+B)
-  window.addEventListener('keydown', e => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
-      e.preventDefault();
-      document.body.classList.toggle('privacy-on');
-    }
-  });
-
-  // SSE diff stream
-  try {
-    const es = new EventSource('/api/stream');
-    es.onmessage = ev => {
-      try {
-        const evt = JSON.parse(ev.data);
-        if (evt.type === 'scan') render();
-      } catch {}
-    };
-  } catch {}
-}
-
-boot();
+    </div>`,document.body.appendChild(t),await new Promise(a=>$("#firstsave",t).addEventListener("click",async()=>{const o=$("#firstplan",t).value;await fetch("/api/plan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan:o})}),localStorage.setItem("td.plan-set","1"),t.remove(),a()})),state.plan=(await api("/api/plan")).plan}async function u(){c();const e=await api("/api/plan");state.plan=e.plan,state.pricing=e.pricing,$("#plan-pill").textContent=state.plan,await d(),window.addEventListener("hashchange",n),await n(),window.addEventListener("keydown",t=>{(t.metaKey||t.ctrlKey)&&t.key.toLowerCase()==="b"&&(t.preventDefault(),document.body.classList.toggle("privacy-on"))});try{const t=new EventSource("/api/stream");t.onmessage=a=>{try{JSON.parse(a.data).type==="scan"&&n()}catch(o){}}}catch(t){}}u();

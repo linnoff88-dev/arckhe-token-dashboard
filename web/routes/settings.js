@@ -1,29 +1,12 @@
-import { api, state, $, fmt } from '/web/app.js';
-
-const INTERVALS = [60, 120, 300, 600, 1800];
-
-function bytesHuman(n) {
-  if (!n) return '—';
-  const u = ['B', 'KB', 'MB', 'GB'];
-  let i = 0;
-  while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
-  return n.toFixed(i ? 1 : 0) + ' ' + u[i];
-}
-
-export default async function (root) {
-  const [cur, settings] = await Promise.all([api('/api/plan'), api('/api/settings')]);
-  const plans = Object.entries(cur.pricing.plans);
-  const mem = settings.claude_mem || { available: false };
-
-  root.innerHTML = `
+import{api as l,state as m,$ as s,fmt as c}from"/web/app.js";const p=[60,120,300,600,1800];function u(o){if(!o)return"\u2014";const n=["B","KB","MB","GB"];let a=0;for(;o>=1024&&a<n.length-1;)o/=1024,a++;return o.toFixed(a?1:0)+" "+n[a]}export default async function(o){const[n,a]=await Promise.all([l("/api/plan"),l("/api/settings")]),r=Object.entries(n.pricing.plans),i=a.claude_mem||{available:!1};o.innerHTML=`
     <div class="card">
-      <h2>Configurações</h2>
+      <h2>Configura\xE7\xF5es</h2>
 
       <h3 style="margin-top:16px">Plano</h3>
-      <p class="muted" style="margin:0 0 12px">Define como o custo é exibido. Modo API mostra taxas pay-per-token. Modos de assinatura mostram o que você paga por mês de fato.</p>
+      <p class="muted" style="margin:0 0 12px">Define como o custo \xE9 exibido. Modo API mostra taxas pay-per-token. Modos de assinatura mostram o que voc\xEA paga por m\xEAs de fato.</p>
       <div class="flex">
         <select id="plan">
-          ${plans.map(([k,v]) => `<option value="${k}" ${k===cur.plan?'selected':''}>${v.label}${v.monthly?` — $${v.monthly}/mês`:''}</option>`).join('')}
+          ${r.map(([e,t])=>`<option value="${e}" ${e===n.plan?"selected":""}>${t.label}${t.monthly?` \u2014 $${t.monthly}/m\xEAs`:""}</option>`).join("")}
         </select>
         <button class="primary" id="save-plan">Salvar</button>
         <span id="msg-plan" class="muted"></span>
@@ -31,11 +14,11 @@ export default async function (root) {
 
       <hr class="divider">
 
-      <h3>Intervalo de atualizaçêo (scan)</h3>
-      <p class="muted" style="margin:0 0 12px">A cada quantos segundos o dashboard re-varre o disco em busca de novas sessões. Vale só para esta execuçêo do servidor — para tornar permanente, exporte <code>TOKEN_DASHBOARD_SCAN_INTERVAL</code>.</p>
+      <h3>Intervalo de atualiza\xE7\xEAo (scan)</h3>
+      <p class="muted" style="margin:0 0 12px">A cada quantos segundos o dashboard re-varre o disco em busca de novas sess\xF5es. Vale s\xF3 para esta execu\xE7\xEAo do servidor \u2014 para tornar permanente, exporte <code>TOKEN_DASHBOARD_SCAN_INTERVAL</code>.</p>
       <div class="flex">
         <select id="interval">
-          ${INTERVALS.map(s => `<option value="${s}" ${s==Math.round(settings.scan_interval)?'selected':''}>${s >= 60 ? (s/60) + ' min' : s + ' s'}</option>`).join('')}
+          ${p.map(e=>`<option value="${e}" ${e==Math.round(a.scan_interval)?"selected":""}>${e>=60?e/60+" min":e+" s"}</option>`).join("")}
         </select>
         <button class="primary" id="save-interval">Aplicar</button>
         <span id="msg-interval" class="muted"></span>
@@ -44,21 +27,21 @@ export default async function (root) {
       <hr class="divider">
 
       <h3>Plugin claude-mem</h3>
-      ${mem.available ? `
-        <p class="muted" style="margin:0 0 12px">Controla quanto contexto o plugin <code>claude-mem</code> injeta no início de cada sessêo. Mais contexto = mais input tokens cobrados. Veja <a href="#/help">Ajuda</a> para o caso de uso real.</p>
+      ${i.available?`
+        <p class="muted" style="margin:0 0 12px">Controla quanto contexto o plugin <code>claude-mem</code> injeta no in\xEDcio de cada sess\xEAo. Mais contexto = mais input tokens cobrados. Veja <a href="#/help">Ajuda</a> para o caso de uso real.</p>
         <table style="max-width:680px">
           <tbody>
             <tr>
-              <td><strong>Observations injetadas</strong><br><span class="muted" style="font-size:12px">Quantas observations passadas o plugin coloca no contexto da próxima sessêo (0 = desligado).</span></td>
-              <td><input id="mem-obs" type="number" min="0" max="500" value="${mem.context_observations}" style="width:90px"></td>
+              <td><strong>Observations injetadas</strong><br><span class="muted" style="font-size:12px">Quantas observations passadas o plugin coloca no contexto da pr\xF3xima sess\xEAo (0 = desligado).</span></td>
+              <td><input id="mem-obs" type="number" min="0" max="500" value="${i.context_observations}" style="width:90px"></td>
             </tr>
             <tr>
-              <td><strong>Resumos de sessões anteriores</strong><br><span class="muted" style="font-size:12px">Quantos resumos de sessões anteriores injetar (0 = desligado).</span></td>
-              <td><input id="mem-sess" type="number" min="0" max="100" value="${mem.context_session_count}" style="width:90px"></td>
+              <td><strong>Resumos de sess\xF5es anteriores</strong><br><span class="muted" style="font-size:12px">Quantos resumos de sess\xF5es anteriores injetar (0 = desligado).</span></td>
+              <td><input id="mem-sess" type="number" min="0" max="100" value="${i.context_session_count}" style="width:90px"></td>
             </tr>
             <tr>
-              <td><strong>Resumo da última sessêo</strong><br><span class="muted" style="font-size:12px">Inclui o resumo completo da última sessêo deste projeto.</span></td>
-              <td><label><input id="mem-last" type="checkbox" ${mem.context_show_last_summary?'checked':''}> ativado</label></td>
+              <td><strong>Resumo da \xFAltima sess\xEAo</strong><br><span class="muted" style="font-size:12px">Inclui o resumo completo da \xFAltima sess\xEAo deste projeto.</span></td>
+              <td><label><input id="mem-last" type="checkbox" ${i.context_show_last_summary?"checked":""}> ativado</label></td>
             </tr>
           </tbody>
         </table>
@@ -66,13 +49,13 @@ export default async function (root) {
           <button class="primary" id="save-mem">Salvar claude-mem</button>
           <span id="msg-mem" class="muted"></span>
         </div>
-      ` : `<p class="muted">Plugin <code>claude-mem</code> nêo detectado em <code>~/.claude-mem/settings.json</code>.</p>`}
+      `:'<p class="muted">Plugin <code>claude-mem</code> n\xEAo detectado em <code>~/.claude-mem/settings.json</code>.</p>'}
 
       <hr class="divider">
 
       <h3>Cache local</h3>
-      <p class="muted" style="margin:0 0 6px">Banco SQLite: <code>${fmt.htmlSafe(settings.env.db_path)}</code> · <strong>${bytesHuman(settings.env.db_size_bytes)}</strong></p>
-      <p class="muted" style="margin:0 0 12px">Diretório de projetos: <code>${fmt.htmlSafe(settings.env.projects_dir)}</code></p>
+      <p class="muted" style="margin:0 0 6px">Banco SQLite: <code>${c.htmlSafe(a.env.db_path)}</code> \xB7 <strong>${u(a.env.db_size_bytes)}</strong></p>
+      <p class="muted" style="margin:0 0 12px">Diret\xF3rio de projetos: <code>${c.htmlSafe(a.env.projects_dir)}</code></p>
       <div class="flex">
         <button id="rescan">Re-escanear agora</button>
         <button id="clear-cache" style="color:var(--bad);border-color:var(--bad)">Apagar cache e reconstruir</button>
@@ -84,27 +67,27 @@ export default async function (root) {
       <h3>Servidor</h3>
       <table style="max-width:680px">
         <tbody>
-          <tr><td><strong>HOST</strong></td><td class="mono">${fmt.htmlSafe(settings.env.host)}</td></tr>
-          <tr><td><strong>PORT</strong></td><td class="mono">${settings.env.port}</td></tr>
+          <tr><td><strong>HOST</strong></td><td class="mono">${c.htmlSafe(a.env.host)}</td></tr>
+          <tr><td><strong>PORT</strong></td><td class="mono">${a.env.port}</td></tr>
         </tbody>
       </table>
-      <p class="muted" style="margin-top:8px;font-size:12px">Para mudar HOST/PORT, reinicie o servidor com as variáveis de ambiente correspondentes.</p>
+      <p class="muted" style="margin-top:8px;font-size:12px">Para mudar HOST/PORT, reinicie o servidor com as vari\xE1veis de ambiente correspondentes.</p>
 
       <hr class="divider">
 
-      <h3>Tabela de preços</h3>
-      <p class="muted" style="margin:0 0 12px">Edite <code>pricing.json</code> na raiz do projeto para mudar as taxas. Recarregue a página depois.</p>
+      <h3>Tabela de pre\xE7os</h3>
+      <p class="muted" style="margin:0 0 12px">Edite <code>pricing.json</code> na raiz do projeto para mudar as taxas. Recarregue a p\xE1gina depois.</p>
       <table>
-        <thead><tr><th>modelo</th><th class="num">entrada</th><th class="num">saída</th><th class="num">cache lido</th><th class="num">cache 5m</th><th class="num">cache 1h</th></tr></thead>
+        <thead><tr><th>modelo</th><th class="num">entrada</th><th class="num">sa\xEDda</th><th class="num">cache lido</th><th class="num">cache 5m</th><th class="num">cache 1h</th></tr></thead>
         <tbody>
-          ${Object.entries(cur.pricing.models).map(([k,v]) => `
-            <tr><td><span class="badge ${v.tier}">${k}</span></td>
-              <td class="num">$${v.input.toFixed(2)}</td>
-              <td class="num">$${v.output.toFixed(2)}</td>
-              <td class="num">$${v.cache_read.toFixed(2)}</td>
-              <td class="num">$${v.cache_create_5m.toFixed(2)}</td>
-              <td class="num">$${v.cache_create_1h.toFixed(2)}</td>
-            </tr>`).join('')}
+          ${Object.entries(n.pricing.models).map(([e,t])=>`
+            <tr><td><span class="badge ${t.tier}">${e}</span></td>
+              <td class="num">$${t.input.toFixed(2)}</td>
+              <td class="num">$${t.output.toFixed(2)}</td>
+              <td class="num">$${t.cache_read.toFixed(2)}</td>
+              <td class="num">$${t.cache_create_5m.toFixed(2)}</td>
+              <td class="num">$${t.cache_create_1h.toFixed(2)}</td>
+            </tr>`).join("")}
         </tbody>
       </table>
       <p class="muted" style="margin-top:8px;font-size:11px">Taxas por 1M de tokens, em USD.</p>
@@ -112,60 +95,5 @@ export default async function (root) {
       <hr class="divider">
 
       <h3>Privacidade</h3>
-      <p class="muted">Aperte <code>Cmd/Ctrl + B</code> em qualquer tela para borrar texto de prompts e outros conteúdos sensíveis para screenshots.</p>
-    </div>`;
-
-  // Plano
-  $('#save-plan').addEventListener('click', async () => {
-    const plan = $('#plan').value;
-    await fetch('/api/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan }) });
-    state.plan = plan;
-    document.getElementById('plan-pill').textContent = plan;
-    flash('msg-plan', 'Salvo.');
-  });
-
-  // Intervalo
-  $('#save-interval').addEventListener('click', async () => {
-    const seconds = Number($('#interval').value);
-    const r = await fetch('/api/settings/scan-interval', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ seconds }) });
-    if (r.ok) flash('msg-interval', 'Aplicado.');
-    else flash('msg-interval', 'Erro.', true);
-  });
-
-  // claude-mem
-  if (mem.available) {
-    $('#save-mem').addEventListener('click', async () => {
-      const payload = {
-        context_observations: Number($('#mem-obs').value),
-        context_session_count: Number($('#mem-sess').value),
-        context_show_last_summary: $('#mem-last').checked,
-      };
-      const r = await fetch('/api/settings/claude-mem', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-      if (r.ok) flash('msg-mem', 'Salvo. Vale a partir da próxima sessêo do Claude Code.');
-      else flash('msg-mem', 'Erro ao salvar.', true);
-    });
-  }
-
-  // Cache
-  $('#rescan').addEventListener('click', async () => {
-    $('#msg-cache').textContent = 'Re-escaneando…';
-    const r = await fetch('/api/settings/rescan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-    const j = await r.json();
-    flash('msg-cache', r.ok ? `OK — ${j.scanned.messages} mensagens novas.` : 'Erro.', !r.ok);
-  });
-  $('#clear-cache').addEventListener('click', async () => {
-    if (!confirm('Isto apaga o banco SQLite local e reconstrói do zero. Pode demorar. Continuar?')) return;
-    $('#msg-cache').textContent = 'Apagando e reconstruindo…';
-    const r = await fetch('/api/settings/clear-cache', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm: true }) });
-    const j = await r.json();
-    flash('msg-cache', r.ok ? `Reconstruído — ${j.rescanned.messages} mensagens.` : 'Erro.', !r.ok);
-  });
-}
-
-function flash(id, text, isError = false) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.textContent = text;
-  el.style.color = isError ? 'var(--bad)' : 'var(--good)';
-  setTimeout(() => { el.textContent = ''; }, 4000);
-}
+      <p class="muted">Aperte <code>Cmd/Ctrl + B</code> em qualquer tela para borrar texto de prompts e outros conte\xFAdos sens\xEDveis para screenshots.</p>
+    </div>`,s("#save-plan").addEventListener("click",async()=>{const e=s("#plan").value;await fetch("/api/plan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan:e})}),m.plan=e,document.getElementById("plan-pill").textContent=e,d("msg-plan","Salvo.")}),s("#save-interval").addEventListener("click",async()=>{const e=Number(s("#interval").value);(await fetch("/api/settings/scan-interval",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({seconds:e})})).ok?d("msg-interval","Aplicado."):d("msg-interval","Erro.",!0)}),i.available&&s("#save-mem").addEventListener("click",async()=>{const e={context_observations:Number(s("#mem-obs").value),context_session_count:Number(s("#mem-sess").value),context_show_last_summary:s("#mem-last").checked};(await fetch("/api/settings/claude-mem",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(e)})).ok?d("msg-mem","Salvo. Vale a partir da pr\xF3xima sess\xEAo do Claude Code."):d("msg-mem","Erro ao salvar.",!0)}),s("#rescan").addEventListener("click",async()=>{s("#msg-cache").textContent="Re-escaneando\u2026";const e=await fetch("/api/settings/rescan",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}),t=await e.json();d("msg-cache",e.ok?`OK \u2014 ${t.scanned.messages} mensagens novas.`:"Erro.",!e.ok)}),s("#clear-cache").addEventListener("click",async()=>{if(!confirm("Isto apaga o banco SQLite local e reconstr\xF3i do zero. Pode demorar. Continuar?"))return;s("#msg-cache").textContent="Apagando e reconstruindo\u2026";const e=await fetch("/api/settings/clear-cache",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirm:!0})}),t=await e.json();d("msg-cache",e.ok?`Reconstru\xEDdo \u2014 ${t.rescanned.messages} mensagens.`:"Erro.",!e.ok)})}function d(o,n,a=!1){const r=document.getElementById(o);r&&(r.textContent=n,r.style.color=a?"var(--bad)":"var(--good)",setTimeout(()=>{r.textContent=""},4e3))}
